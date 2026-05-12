@@ -1,0 +1,115 @@
+html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aviator Pro Bolivia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #000; color: white; margin: 0; overflow: hidden; font-family: sans-serif; height: 100vh; display: flex; flex-direction: column; }
+        #game-area { flex-grow: 1; position: relative; background: radial-gradient(circle at bottom left, #2a0505 0%, #000 100%); }
+        canvas { width: 100%; height: 100%; }
+        #ui { position: absolute; top: 15%; width: 100%; text-align: center; pointer-events: none; }
+        #mult { font-size: 5.5rem; font-weight: 900; margin: 0; line-height: 1; }
+        .flew { color: #ff0033; font-size: 1.8rem; font-weight: bold; display: none; }
+        .controls { background: #1a1a1a; padding: 25px; border-top: 2px solid #333; display: flex; flex-direction: column; gap: 10px; }
+        #btn { background: linear-gradient(180deg, #ff0033 0%, #990011 100%); color: white; padding: 20px; border-radius: 15px; font-size: 1.6rem; font-weight: bold; border: none; box-shadow: 0 5px 0 #660000; }
+        #btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #660000; }
+        #btn.cashout { background: linear-gradient(180deg, #ffc107 0%, #e6a800 100%); color: #000; box-shadow: 0 5px 0 #997300; }
+        .history { display: flex; gap: 10px; padding: 10px; background: #0a0a0a; overflow-x: auto; border-bottom: 1px solid #222; }
+        .hist-item { background: #1e1e1e; padding: 3px 12px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="history">
+        <div class="hist-item" style="color: #9c27b0;">1.50x</div>
+        <div class="hist-item" style="color: #2196f3;">12.4x</div>
+        <div class="hist-item" style="color: #9c27b0;">1.02x</div>
+        <div class="hist-item" style="color: #2196f3;">2.33x</div>
+    </div>
+    <div id="game-area">
+        <div id="ui">
+            <div id="mult">1.00x</div>
+            <div id="status" class="flew">¡EL AVIÓN SE FUE!</div>
+        </div>
+        <canvas id="canvas"></canvas>
+    </div>
+    <div class="controls">
+        <div style="display:flex; justify-content: space-between; color: #888; font-size: 0.9rem;">
+            <span>Apuesta: 10.00 BOB</span>
+            <span>Saldo: 500.00 BOB</span>
+        </div>
+        <button id="btn" onclick="tocarBoton()">APOSTAR</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const multDisplay = document.getElementById('mult');
+        const statusDisplay = document.getElementById('status');
+        const btn = document.getElementById('btn');
+        let w, h, anim, start, flying = false, crash = 0, current = 1.0;
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = canvas.offsetHeight; }
+        window.onresize = resize; resize();
+
+        function dibujar(p) {
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#222';
+            for(let i=0; i<w; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+            for(let i=0; i<h; i+=40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(w,i); ctx.stroke(); }
+
+            const x = 60 + (w - 120) * Math.min(p, 1);
+            const y = (h - 60) - (h - 150) * Math.pow(p, 2);
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff0033'; ctx.lineWidth = 5;
+            ctx.moveTo(60, h-60);
+            ctx.quadraticCurveTo(60 + (x-60)/2, h-60, x, y);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(x, y); ctx.rotate(-Math.PI/10);
+            ctx.fillStyle = '#ff0033';
+            ctx.beginPath(); ctx.ellipse(0, 0, 22, 9, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.fillRect(18, -8, 3, 16);
+            ctx.restore();
+        }
+
+        function tocarBoton() {
+            if(!flying) {
+                flying = true; start = Date.now(); crash = 1 + Math.random() * 4;
+                statusDisplay.style.display = 'none'; multDisplay.style.color = '#fff';
+                btn.innerText = "COBRAR"; btn.className = "cashout";
+                bucle();
+            } else {
+                detener(true);
+            }
+        }
+
+        function bucle() {
+            const t = (Date.now() - start) / 1000;
+            current = Math.pow(1.12, t * 2.5);
+            if(current >= crash) return detener(false);
+            multDisplay.innerText = current.toFixed(2) + 'x';
+            dibujar(t/6);
+            anim = requestAnimationFrame(bucle);
+        }
+
+        function detener(ganó) {
+            cancelAnimationFrame(anim); flying = false;
+            if(!ganó) {
+                multDisplay.style.color = '#ff0033';
+                statusDisplay.style.display = 'block';
+                btn.innerText = "REINTENTAR"; btn.className = "";
+            } else {
+                multDisplay.style.color = '#4caf50';
+                btn.innerText = "¡GANASTE!";
+                setTimeout(() => { btn.innerText = "APOSTAR"; btn.className = ""; }, 2000);
+            }
+        }
+        dibujar(0);
+    </script>
+</body>
+</html>
